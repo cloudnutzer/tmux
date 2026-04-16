@@ -137,3 +137,74 @@ tmux kill-session -t logs
 ```
 
 This stops and removes the session named "logs". The `-t` flag tells tmux which session to target — same as with `attach`.
+
+---
+
+## SSH + tmux one-liners
+
+You can combine SSH and tmux into a single command so you connect to a remote server **and** land inside a tmux session right away — no extra typing after login.
+
+### Quick note: SSH `-t` vs tmux `-t`
+
+Don't get confused — they look the same but mean completely different things:
+
+| Flag | Context | Stands for | What it does |
+|------|---------|-----------|--------------|
+| `-t` | **ssh** | **t**erminal | Forces SSH to open a real terminal (tmux needs this to work) |
+| `-t` | **tmux** | **t**arget | Tells tmux which session to connect to |
+
+You need the SSH `-t` because tmux requires an interactive terminal. Without it, tmux will refuse to start.
+
+### Attach to an existing session on a remote server
+
+```bash
+ssh -t user@1.1.1.1 "tmux attach -t research"
+```
+
+One command. You type your password, and you're inside the "research" session.
+
+### Create a new session on a remote server
+
+```bash
+ssh -t user@1.1.1.1 "tmux new -s research"
+```
+
+### Attach if session exists, otherwise create it
+
+This is the most useful one — you don't have to remember if the session already exists:
+
+```bash
+ssh -t user@1.1.1.1 "tmux attach -t research || tmux new -s research"
+```
+
+Translation: "Try to attach to **research**. If it doesn't exist, create it."
+
+### Even shorter: tmux `new-session` with `-A`
+
+tmux has a built-in shortcut that does exactly the above in fewer words:
+
+```bash
+ssh -t user@1.1.1.1 "tmux new -A -s research"
+```
+
+The `-A` flag means: **a**ttach if the session already exists, otherwise create it. This is the ultimate one-liner.
+
+### List sessions on a remote server without logging in
+
+```bash
+ssh user@1.1.1.1 "tmux ls"
+```
+
+No `-t` needed here — you're just asking for a list, not opening a terminal.
+
+### Real-world example: daily workflow
+
+```bash
+# Morning — connect and start (or resume) your work session:
+ssh -t dev@myserver.com "tmux new -A -s work"
+
+# Do your work... Ctrl+b, then d to detach. SSH closes automatically.
+
+# Afternoon — pick up right where you left off:
+ssh -t dev@myserver.com "tmux new -A -s work"
+```
