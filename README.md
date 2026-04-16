@@ -144,6 +144,23 @@ This stops and removes the session named "logs". The `-t` flag tells tmux which 
 
 You can combine SSH and tmux into a single command so you connect to a remote server **and** land inside a tmux session right away — no extra typing after login.
 
+**Troubleshooting: `command not found: tmux`**
+
+If tmux works when you SSH in normally but fails with one-liners like `ssh user@host "tmux ls"`, the problem is PATH. When SSH runs a remote command directly, it uses a non-interactive shell that doesn't load your `.zshrc` or `.bash_profile` — so the directory where tmux lives (e.g. `/usr/local/bin` or `/opt/homebrew/bin`) isn't in the PATH.
+
+Find where tmux is on the remote server (log in normally and run `which tmux`), then use the full path:
+
+```bash
+ssh -t user@1.1.1.1 "/usr/local/bin/tmux new -A -s research"
+```
+
+Or fix it permanently by adding the path to `~/.zshenv` on the remote server (this file is loaded by **all** shell types, including non-interactive):
+
+```bash
+# Add this line to ~/.zshenv on the remote server:
+export PATH="/usr/local/bin:$PATH"
+```
+
 ### Quick note: SSH `-t` vs tmux `-t`
 
 Don't get confused — they look the same but mean completely different things:
